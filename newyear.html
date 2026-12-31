@@ -42,7 +42,7 @@ function frame(ms){
     const n = Math.floor(1 + i*.8 + tier*9);
     for (let j = 0; j < n; j++) {
       const light = (i*7 + j*13) % 17 === 0;
-      x.fillStyle = light ? `hsl(${(i*40 + j*25 + ms/8) % 360} 100% 70%)` : `hsl(140 60% ${24 + tier*22}%)`;
+      x.fillStyle = light ? `hsl(${(i*40 + j*25 + ms/8) % 360} 100% 70%)` : `hsl(335 85% ${48 + tier*24}%)`;
       x.fillText(WORD[(i*3 + j) % WORD.length], W/2 + (j - (n-1)/2)*ch*.65, top + i*ch);
     }
   }
@@ -84,5 +84,29 @@ function frame(ms){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+</script>
+<style>
+.ph{position:fixed;width:54px;padding:4px 4px 12px;background:#fff;border:0;box-shadow:0 4px 14px #0009;animation:sw 3s ease-in-out infinite alternate;transform-origin:top center;cursor:pointer}
+.ph img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+@keyframes sw{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+#big{position:fixed;inset:0;display:none;place-items:center;background:#000c;z-index:2}
+#big img{max-width:80vw;max-height:70vh;padding:10px 10px 40px;background:#fff;animation:in .5s ease-out}
+@keyframes in{from{transform:scale(.2) rotate(-20deg);opacity:0}}
+</style>
+<div id="big"><img alt=""></div>
+<script>
+// фото: photo1.jpg ... photo6.jpg, места на ёлке (по ширине, по высоте в %)
+const big = document.getElementById("big");
+[[46,37],[56,45],[39,53],[61,60],[45,66],[33,72]].forEach(([l,t],i) => {
+  const b = document.createElement("div"), im = new Image();
+  b.className = "ph"; b.style.cssText = `left:calc(${l}% - 27px);top:${t}%;animation-delay:-${i*.7}s`;
+  im.onload = () => document.body.append(b);
+  const names = [".jpg",".jpg.jpg",".jpeg",".JPG",".JPEG",".png"].map(e => `photo${i+1}${e}`);
+  im.onerror = () => { if (names.length) im.src = names.shift(); };
+  im.src = names.shift(); b.append(im);
+  b.onclick = () => { big.firstElementChild.src = im.src; big.style.display = "grid";
+    document.getElementById("m").play().catch(()=>{}); };
+});
+big.onclick = () => big.style.display = "none";
 </script>
 </html>
