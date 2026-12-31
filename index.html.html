@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>для тебя</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#glow{filter:blur(5px);opacity:.45}
+h1{position:fixed;top:14%;width:100%;margin:0;text-align:center;color:#eee;font:300 24px system-ui,sans-serif}
+h1::after{content:"|";color:#ff7ab0}
+</style>
+<canvas id="glow"></canvas><canvas id="c"></canvas><h1 id="t"></h1>
+<script>
+// Тут можно поменять слова
+const WORD = "я*люблю*тебя*";
+const TITLE = "для тебя моя алина";
+
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const pts = [];
+// слои лепестков: [сколько, наклон, длина, ширина]
+[[3,.15,.42,.26],[4,.42,.62,.36],[5,.72,.82,.43],[5,1.02,1.02,.54],[6,1.35,1.2,.52]]
+.forEach(([n,tilt,len,wid], layer) => {
+  for (let k = 0; k < n; k++) {
+    const a = k / n * Math.PI * 2 + layer * .7;
+    for (let u = .08; u <= 1; u += .025)
+      for (let v = -1; v <= 1; v += .05) {
+        const w = wid * Math.sin(Math.PI * (u * .72 + .1));
+        const tip = u * (1 - .12 * v * v);
+        const r = tip * len * Math.sin(tilt) + .05;
+        const s = v * w;
+        const h = tip * len * Math.cos(tilt) + .22 * v * v * u + .1 * u ** 4 - layer * .03;
+        const edge = u > .92 || (Math.abs(v) > .84 && u > .35) ? 1 : 0;
+        pts.push([r*Math.cos(a) - s*Math.sin(a), h - .25, r*Math.sin(a) + s*Math.cos(a),
+                  .18 + .72*u*u + .08*v, edge]);
+      }
+  }
+});
+
+const c = document.getElementById("c"), g = document.getElementById("glow");
+const x2 = c.getContext("2d"), gx = g.getContext("2d");
+let W, H, cols, rows, zbuf, buf;
+const CW = 6, CH = 8;
+
+function resize() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  for (const cv of [c, g]) { cv.width = W*d; cv.height = H*d; cv.getContext("2d").setTransform(d,0,0,d,0,0); }
+  cols = Math.ceil(W / CW); rows = Math.ceil(H / CH);
+  zbuf = new Float32Array(cols * rows); buf = new Array(cols * rows);
+}
+addEventListener("resize", resize); resize();
+
+const slow = matchMedia("(prefers-reduced-motion: reduce)").matches ? .2 : 1;
+const PITCH = .95, cp = Math.cos(PITCH), sp = Math.sin(PITCH);
+
+function color(light, edge, shadow) {
+  if (edge) return shadow ? "#b8326a" : "#ffd6e6";
+  const k = Math.min(1, light) * (shadow ? .5 : 1);
+  return `rgb(${Math.round(70+185*k)},${Math.round(5+85*k*k)},${Math.round(35+125*k)})`;
+}
+
+function frame(ms) {
+  const t = ms / 1000;
+  const yaw = t * .45 * slow, cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const open = Math.min(1, .25 + t / 3);
+  const scale = Math.min(W * .4, H * .28) * open;
+  zbuf.fill(-1e9); buf.fill(null);
+  for (const [px, py, pz, light, edge] of pts) {
+    const X = px*cy - pz*sy, Z = px*sy + pz*cy;
+    const Y = py*cp - Z*sp, depth = py*sp + Z*cp;
+    const x = Math.floor((W/2 + X*scale) / CW), y = Math.floor((H*.58 - Y*scale) / CH);
+    if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+    const i = y*cols + x;
+    if (depth > zbuf[i]) { zbuf[i] = depth; buf[i] = [light, edge]; }
+  }
+  x2.clearRect(0,0,W,H);
+  x2.font = "bold 9px monospace"; x2.textBaseline = "top";
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < cols; x++) {
+      const i = y*cols + x, p = buf[i];
+      if (p) {
+        // тень там, где сверху нависает соседний лепесток
+        const shadow = [i-1, i+1, i-cols, i+cols].some(j => zbuf[j] - zbuf[i] > .1);
+        x2.fillStyle = color(p[0], p[1], shadow); x2.fillText(WORD[(x + y*3) % WORD.length], x*CW, y*CH); }
+    }
+  gx.clearRect(0,0,W,H); gx.drawImage(c, 0, 0, W, H);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+let n = 0;
+const typing = setInterval(() => {
+  document.getElementById("t").textContent = TITLE.slice(0, ++n);
+  if (n >= TITLE.length) clearInterval(typing);
+}, 130);
+</script>
+</html>
