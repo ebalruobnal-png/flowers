@@ -12,11 +12,23 @@ h1{position:fixed;top:14%;width:100%;margin:0;text-align:center;color:#eee;font:
 h1::after{content:"|";color:#ff7ab0}
 </style>
 <canvas id="glow"></canvas><canvas id="c"></canvas><h1 id="t"></h1><audio id="m" src="music.mp3" loop preload="auto"></audio><p style="position:fixed;bottom:8%;width:100%;text-align:center;color:#ff7ab0;font:16px system-ui">нажми на экран ♫</p>
-<script>addEventListener("click",()=>{document.getElementById("m").play().then(()=>document.querySelector("p").hidden=true).catch(()=>{})})</script>
+<script>
+const music=document.getElementById("m"), hint=document.querySelector("p");
+function playMusic(){
+  if(!music.paused) return;
+  music.play().then(()=>hint.hidden=true)
+    .catch(e=>hint.textContent="ошибка звука: "+e.name);
+}
+document.querySelectorAll("canvas,h1,p").forEach(el=>{
+  el.style.cursor="pointer";
+  el.addEventListener("click",playMusic);
+  el.addEventListener("touchend",playMusic);
+});
+</script>
 <script>
 // Тут можно поменять слова
-const WORD = "я*люблю*тебя*";
-const TITLE = "для тебя моя алина";
+const WORD = "i*love*you*";
+const TITLE = "for you, my Alina";
 
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
