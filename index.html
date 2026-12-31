@@ -11,7 +11,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 h1{position:fixed;top:14%;width:100%;margin:0;text-align:center;color:#eee;font:300 24px system-ui,sans-serif}
 h1::after{content:"|";color:#ff7ab0}
 </style>
-<canvas id="glow"></canvas><canvas id="c"></canvas><h1 id="t"></h1>
+<canvas id="glow"></canvas><canvas id="c"></canvas><h1 id="t"></h1><audio id="m" src="music.mp3" loop preload="auto"></audio><p style="position:fixed;bottom:8%;width:100%;text-align:center;color:#ff7ab0;font:16px system-ui">нажми на экран ♫</p>
+<script>addEventListener("click",()=>{document.getElementById("m").play().then(()=>document.querySelector("p").hidden=true).catch(()=>{})})</script>
 <script>
 // Тут можно поменять слова
 const WORD = "я*люблю*тебя*";
